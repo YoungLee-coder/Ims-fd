@@ -15,36 +15,36 @@ const EXTERNAL = [
 ]
 
 describe("safeStaffNext", () => {
-  it("没有 next 时回到工作台", () => {
+  it("falls back to the dashboard without next", () => {
     expect(safeStaffNext(null)).toBe("/dashboard")
     expect(safeStaffNext("")).toBe("/dashboard")
   })
 
-  it("保留站内后台路径及其查询参数和锚点", () => {
+  it("keeps in-app staff paths with query and hash", () => {
     expect(safeStaffNext("/applications/42?tab=docs#history")).toBe("/applications/42?tab=docs#history")
   })
 
-  it.each(EXTERNAL)("拒绝外站地址 %s", (next) => {
+  it.each(EXTERNAL)("rejects external target %s", (next) => {
     expect(safeStaffNext(next)).toBe("/dashboard")
   })
 
   it.each(["/portal", "/portal/applications", "/login", "/login?next=/x", "/register"])(
-    "不能跳去门户或登录注册页：%s",
+    "cannot redirect to the portal or login/register pages: %s",
     (next) => {
       expect(safeStaffNext(next)).toBe("/dashboard")
     }
   )
 
-  it("只按路径段判断前缀，/portals 和 /login-help 不受影响", () => {
+  it("matches whole path segments, so /portals and /login-help are allowed", () => {
     expect(safeStaffNext("/portals")).toBe("/portals")
     expect(safeStaffNext("/login-help")).toBe("/login-help")
   })
 
-  it("百分号编码的 %09 只是普通路径，仍留在站内", () => {
+  it("treats a percent-encoded %09 as a normal same-site path", () => {
     expect(safeStaffNext("/%09/evil.com")).toBe("/%09/evil.com")
   })
 
-  it("会把 ../ 规范化后再判断，绕不进门户", () => {
+  it("normalizes ../ before checking, so it cannot reach the portal", () => {
     expect(safeStaffNext("/reports/../portal/applications")).toBe("/dashboard")
   })
 })
@@ -52,21 +52,21 @@ describe("safeStaffNext", () => {
 describe("safePortalNext", () => {
   const fallback = "/portal/applications"
 
-  it("没有 next 时回到我的申请", () => {
+  it("falls back to my applications without next", () => {
     expect(safePortalNext(null)).toBe(fallback)
   })
 
-  it("保留门户内部路径", () => {
+  it("keeps portal paths", () => {
     expect(safePortalNext("/portal/applications/7?step=3")).toBe("/portal/applications/7?step=3")
     expect(safePortalNext("/portal/notifications")).toBe("/portal/notifications")
   })
 
-  it.each(EXTERNAL)("拒绝外站地址 %s", (next) => {
+  it.each(EXTERNAL)("rejects external target %s", (next) => {
     expect(safePortalNext(next)).toBe(fallback)
   })
 
   it.each(["/dashboard", "/admin/audit", "/portal/login", "/portal/register", "/portalx"])(
-    "申请人不能跳去后台或门户登录注册页：%s",
+    "applicants cannot redirect to the staff console or portal login/register: %s",
     (next) => {
       expect(safePortalNext(next)).toBe(fallback)
     }

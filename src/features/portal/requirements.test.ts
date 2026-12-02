@@ -15,8 +15,8 @@ import type { ApplicationType } from "@/types"
 
 const TYPES = Object.keys(APPLICATION_FLOWS) as ApplicationType[]
 
-describe("APPLICATION_FLOWS 配置自检", () => {
-  it.each(TYPES)("%s：type 字段与键一致，材料清单不重复且以“其他补充材料”收尾", (type) => {
+describe("APPLICATION_FLOWS configuration", () => {
+  it.each(TYPES)('%s: type matches its key, documents are unique and end with an optional "other"', (type) => {
     const flow = APPLICATION_FLOWS[type]
     const keys = flow.documents.map((doc) => doc.key)
     expect(flow.type).toBe(type)
@@ -25,24 +25,24 @@ describe("APPLICATION_FLOWS 配置自检", () => {
     expect(flow.documents.at(-1)?.required).toBe(false)
   })
 
-  it.each(TYPES.filter((type) => APPLICATION_FLOWS[type].stay))("%s：停留天数范围合法", (type) => {
+  it.each(TYPES.filter((type) => APPLICATION_FLOWS[type].stay))("%s: stay-day range is valid", (type) => {
     const stay = APPLICATION_FLOWS[type].stay!
     expect(stay.min).toBeGreaterThanOrEqual(1)
     expect(stay.max).toBeGreaterThan(stay.min)
   })
 
-  it("只有永久居留不填停留天数，只有旅行证件允许原护照过期", () => {
+  it("only permanent residence has no stay days, only travel documents accept an expired passport", () => {
     expect(TYPES.filter((type) => APPLICATION_FLOWS[type].stay === null)).toEqual(["permanent_residence"])
     expect(TYPES.filter((type) => APPLICATION_FLOWS[type].passport.allowExpired)).toEqual(["travel_document"])
   })
 
-  it("居留许可须在境内 90 天以上，起点是 91 天", () => {
+  it("residence permits start at 91 days (over 90 days in the country)", () => {
     expect(APPLICATION_FLOWS.residence_permit.stay?.min).toBe(91)
   })
 })
 
 describe("requiredDocuments", () => {
-  it("签证必交护照、照片、行程、住宿和资金证明，邀请函与保险可选", () => {
+  it("visa requires passport, photo, itinerary, accommodation and funds; invitation and insurance are optional", () => {
     expect(requiredDocuments("visa").map((doc) => doc.key)).toEqual([
       "passport_bio",
       "photo",
@@ -52,20 +52,20 @@ describe("requiredDocuments", () => {
     ])
   })
 
-  it("旅行证件不要求护照资料页（原护照多已遗失）", () => {
+  it("travel documents do not require the passport bio page (often lost)", () => {
     const keys = requiredDocuments("travel_document").map((doc) => doc.key)
     expect(keys).not.toContain("passport_bio")
     expect(keys).toEqual(["loss_report", "identity_proof", "photo"])
   })
 
-  it("永久居留要求无犯罪记录，居留许可则为可选", () => {
+  it("criminal record is required for permanent residence but optional for residence permits", () => {
     expect(requiredDocuments("permanent_residence").map((doc) => doc.key)).toContain("criminal_record")
     expect(requiredDocuments("residence_permit").map((doc) => doc.key)).not.toContain("criminal_record")
   })
 })
 
 describe("requirementOf", () => {
-  it("优先用后端返回的 requirement，其次本机记录，最后归入 other", () => {
+  it('prefers the backend requirement, then the local record, then "other"', () => {
     const withServer = makeAttachment({ id: "a", requirement: "photo" })
     const withLocal = makeAttachment({ id: "b" })
     const unknown = makeAttachment({ id: "c", requirement: null })
@@ -78,7 +78,7 @@ describe("requirementOf", () => {
 })
 
 describe("groupAttachments / missingDocuments", () => {
-  it("按清单项分组，不在当前类型清单里的附件归入 other", () => {
+  it('groups by checklist item and puts attachments outside the checklist under "other"', () => {
     const passport = makeAttachment({ requirement: "passport_bio" })
     const photo1 = makeAttachment({ requirement: "photo" })
     const photo2 = makeAttachment({ requirement: "photo" })
@@ -92,7 +92,7 @@ describe("groupAttachments / missingDocuments", () => {
     expect(groups.has("health_check")).toBe(false)
   })
 
-  it("列出还没上传的必交材料", () => {
+  it("lists required documents not yet uploaded", () => {
     const groups = groupAttachments("visa", [
       makeAttachment({ requirement: "passport_bio" }),
       makeAttachment({ requirement: "photo" }),
@@ -105,22 +105,22 @@ describe("groupAttachments / missingDocuments", () => {
     ])
   })
 
-  it("必交材料齐全时返回空数组", () => {
+  it("returns an empty list when all required documents are uploaded", () => {
     const attachments = requiredDocuments("travel_document").map((doc) => makeAttachment({ requirement: doc.key }))
     expect(missingDocuments("travel_document", groupAttachments("travel_document", attachments))).toEqual([])
   })
 })
 
-describe("本机记录的附件归属", () => {
+describe("local attachment requirement records", () => {
   beforeEach(() => {
     localStorage.clear()
   })
 
-  it("没有记录时返回空对象", () => {
+  it("returns an empty object when nothing is stored", () => {
     expect(readLocalRequirements("app-1")).toEqual({})
   })
 
-  it("写入会与已有记录合并，并按申请隔离", () => {
+  it("merges with existing records and keeps applications separate", () => {
     writeLocalRequirements("app-1", { a: "photo" })
     writeLocalRequirements("app-1", { b: "itinerary" })
     writeLocalRequirements("app-2", { c: "other" })
@@ -128,7 +128,7 @@ describe("本机记录的附件归属", () => {
     expect(readLocalRequirements("app-2")).toEqual({ c: "other" })
   })
 
-  it("存储内容损坏时不抛错，返回空对象", () => {
+  it("returns an empty object instead of throwing on corrupted storage", () => {
     localStorage.setItem("ims_portal_requirements:app-1", "{not json")
     expect(readLocalRequirements("app-1")).toEqual({})
   })

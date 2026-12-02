@@ -3,17 +3,17 @@ import { describe, expect, it } from "vitest"
 import { DEFAULT_LOCALE, LOCALES, isLocale, negotiateLocale } from "@/lib/i18n/config"
 
 describe("isLocale", () => {
-  it.each(LOCALES)("%s 是支持的语言", (locale) => {
+  it.each(LOCALES)("%s is a supported locale", (locale) => {
     expect(isLocale(locale)).toBe(true)
   })
 
-  it.each([null, undefined, "", "zh", "EN", "pt-BR"])("%s 不是支持的语言", (value) => {
+  it.each([null, undefined, "", "zh", "EN", "pt-BR"])("%s is not a supported locale", (value) => {
     expect(isLocale(value)).toBe(false)
   })
 })
 
-describe("negotiateLocale（按 Accept-Language 选语言）", () => {
-  it("没有请求头时用默认语言", () => {
+describe("negotiateLocale (pick a locale from Accept-Language)", () => {
+  it("uses the default locale without a header", () => {
     expect(negotiateLocale(null)).toBe(DEFAULT_LOCALE)
     expect(negotiateLocale("")).toBe(DEFAULT_LOCALE)
   })
@@ -35,15 +35,15 @@ describe("negotiateLocale（按 Accept-Language 选语言）", () => {
     expect(negotiateLocale(header)).toBe(expected)
   })
 
-  it("按 q 权重排序，而不是按出现顺序", () => {
+  it("sorts by q weight, not by order", () => {
     expect(negotiateLocale("en;q=0.5,ja;q=0.9")).toBe("ja")
   })
 
-  it("跳过不支持的语言，取下一个支持的", () => {
+  it("skips unsupported languages and takes the next supported one", () => {
     expect(negotiateLocale("pt-BR,it;q=0.9,de;q=0.8")).toBe("de")
   })
 
-  it("全都不支持时用默认语言", () => {
+  it("uses the default locale when nothing is supported", () => {
     expect(negotiateLocale("pt-BR,it;q=0.9")).toBe(DEFAULT_LOCALE)
   })
 })

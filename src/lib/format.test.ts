@@ -13,13 +13,13 @@ import {
 } from "@/lib/format"
 
 describe("formatDate / formatDateTime", () => {
-  it("空值显示破折号", () => {
+  it("shows a dash for empty values", () => {
     expect(formatDate(null)).toBe("—")
     expect(formatDate(undefined)).toBe("—")
     expect(formatDateTime("")).toBe("—")
   })
 
-  it("按 yyyy-MM-dd 和 yyyy-MM-dd HH:mm 格式化", () => {
+  it("formats as yyyy-MM-dd and yyyy-MM-dd HH:mm", () => {
     expect(formatDate("2026-03-05")).toBe("2026-03-05")
     expect(formatDateTime("2026-03-05T14:07:00")).toBe("2026-03-05 14:07")
   })
@@ -34,15 +34,15 @@ describe("formatRelative", () => {
     vi.useRealTimers()
   })
 
-  it("从未发生时显示“从未”", () => {
+  it('shows "never" for a missing time', () => {
     expect(formatRelative(null, "zh-CN")).toBe("从未")
   })
 
-  it("中文用“…前”的写法", () => {
+  it("uses the Chinese relative-time suffix in zh-CN", () => {
     expect(formatRelative("2026-12-02T09:00:00", "zh-CN")).toBe("3 小时前")
   })
 
-  it("英文用 date-fns 自带的 ago 后缀", () => {
+  it('uses the date-fns "ago" suffix in English', () => {
     expect(formatRelative("2026-12-02T09:00:00", "en")).toBe("3 hours ago")
   })
 })
@@ -56,27 +56,27 @@ describe("formatFileSize", () => {
     [1024 * 1024 - 1, "1024.0 KB"],
     [1024 * 1024, "1.0 MB"],
     [10 * 1024 * 1024, "10.0 MB"],
-  ])("%i 字节 → %s", (bytes, expected) => {
+  ])("%i bytes → %s", (bytes, expected) => {
     expect(formatFileSize(bytes)).toBe(expected)
   })
 })
 
-describe("getValidity（证件有效期）", () => {
+describe("getValidity (document validity)", () => {
   const today = new Date("2026-12-02T00:00:00")
 
-  it("没有到期日的是长期有效", () => {
+  it("is permanent without an expiry date", () => {
     expect(getValidity(null, today)).toEqual({ state: "permanent", daysLeft: null })
   })
 
-  it("已过期", () => {
+  it("is expired after the expiry date", () => {
     expect(getValidity("2026-12-01", today)).toEqual({ state: "expired", daysLeft: -1 })
   })
 
-  it("当天到期还算即将到期，不算过期", () => {
+  it("is expiring, not expired, on the expiry date", () => {
     expect(getValidity("2026-12-02", today)).toEqual({ state: "expiring", daysLeft: 0 })
   })
 
-  it(`剩余 ${EXPIRY_WARNING_DAYS} 天以内提示即将到期，多一天就是有效`, () => {
+  it(`is expiring within ${EXPIRY_WARNING_DAYS} days and valid one day later`, () => {
     const atLimit = new Date(today)
     atLimit.setDate(atLimit.getDate() + EXPIRY_WARNING_DAYS)
     const beyond = new Date(today)
@@ -88,37 +88,37 @@ describe("getValidity（证件有效期）", () => {
   })
 })
 
-describe("姓名展示", () => {
-  it("fullName 拼接姓和名并去掉多余空格", () => {
+describe("name display", () => {
+  it("fullName joins surname and given names and trims", () => {
     expect(fullName({ surname: "SMITH", givenNames: "JOHN" })).toBe("SMITH JOHN")
     expect(fullName({ surname: "SMITH", givenNames: "" })).toBe("SMITH")
   })
 
-  it("中文姓名取最后两个字作头像", () => {
+  it("uses the last two characters of a Chinese name for the avatar", () => {
     expect(initials("欧阳娜娜")).toBe("娜娜")
     expect(initials("张三")).toBe("张三")
   })
 
-  it("拉丁姓名取前两个单词首字母", () => {
+  it("uses the initials of the first two words of a Latin name", () => {
     expect(initials("john ronald reuel tolkien")).toBe("JR")
     expect(initials("  smith ")).toBe("S")
   })
 })
 
-describe("mrzLine（护照机读区首行）", () => {
-  it("固定 44 位，用 < 填充", () => {
+describe("mrzLine (first line of the passport MRZ)", () => {
+  it("is always 44 characters, padded with <", () => {
     const line = mrzLine({ surname: "SMITH", givenNames: "JOHN" }, "GBR")
     expect(line).toBe("P<GBRSMITH<<JOHN" + "<".repeat(44 - 16))
     expect(line).toHaveLength(44)
   })
 
-  it("去掉重音符号、标点，并把空格换成 <", () => {
+  it("strips accents and punctuation and turns spaces into <", () => {
     expect(mrzLine({ surname: "Müller-Lüdenscheidt", givenNames: "José María" }, "DEU")).toMatch(
       /^P<DEUMULLERLUDENSCHEIDT<<JOSE<MARIA<+$/
     )
   })
 
-  it("超长姓名截断到 44 位", () => {
+  it("truncates long names to 44 characters", () => {
     expect(mrzLine({ surname: "A".repeat(60), givenNames: "B" }, "UTO")).toHaveLength(44)
   })
 })

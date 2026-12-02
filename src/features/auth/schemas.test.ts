@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { accountFields, loginSchema, passwordRule, registerSchema } from "@/features/auth/schemas"
 
-describe("passwordRule（工作人员密码强度）", () => {
+describe("passwordRule (staff password strength)", () => {
   it.each([
     ["Short1a", "密码至少 10 位"],
     ["alllowercase1", "需包含大写字母"],
@@ -14,7 +14,7 @@ describe("passwordRule（工作人员密码强度）", () => {
     expect(result.error?.issues.map((i) => i.message)).toContain(message)
   })
 
-  it("10 位且含大小写字母和数字时通过", () => {
+  it("accepts 10+ characters with upper, lower case and a digit", () => {
     expect(passwordRule.safeParse("Abcdefgh12").success).toBe(true)
   })
 })
@@ -25,7 +25,7 @@ describe("accountFields", () => {
     ["E2041", false],
     ["e20417", false],
     ["E204170", false],
-  ])("工号 %s 是否合法：%s", (employeeId, ok) => {
+  ])("employee ID %s is valid: %s", (employeeId, ok) => {
     expect(accountFields.employeeId.safeParse(employeeId).success).toBe(ok)
   })
 
@@ -36,18 +36,18 @@ describe("accountFields", () => {
     ["1admin", false],
     ["Admin", false],
     ["a".repeat(33), false],
-  ])("用户名 %s 是否合法：%s", (username, ok) => {
+  ])("username %s is valid: %s", (username, ok) => {
     expect(accountFields.username.safeParse(username).success).toBe(ok)
   })
 
-  it("姓名会去掉首尾空格再判断长度", () => {
+  it("trims the full name before checking its length", () => {
     expect(accountFields.fullName.safeParse(" 张 ").success).toBe(false)
     expect(accountFields.fullName.safeParse(" 张三 ").data).toBe("张三")
   })
 })
 
 describe("loginSchema", () => {
-  it("用户名只有空格时视为未填写", () => {
+  it("treats a whitespace-only username as empty", () => {
     const result = loginSchema.safeParse({ username: "   ", password: "x" })
     expect(result.error?.issues[0].message).toBe("请输入用户名")
   })
@@ -65,18 +65,18 @@ describe("registerSchema", () => {
     confirmPassword: "Abcdefgh12",
   }
 
-  it("信息齐全时通过", () => {
+  it("accepts a complete registration", () => {
     expect(registerSchema.safeParse(values).success).toBe(true)
   })
 
-  it("两次密码不一致时报在确认密码上", () => {
+  it("reports a password mismatch on confirmPassword", () => {
     const result = registerSchema.safeParse({ ...values, confirmPassword: "Abcdefgh13" })
     expect(result.error?.issues).toEqual([
       expect.objectContaining({ path: ["confirmPassword"], message: "两次输入的密码不一致" }),
     ])
   })
 
-  it("未选部门时报错", () => {
+  it("requires a department", () => {
     expect(registerSchema.safeParse({ ...values, department: "" }).success).toBe(false)
   })
 })
