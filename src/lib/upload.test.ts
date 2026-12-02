@@ -22,7 +22,7 @@ function sizedFile(name: string, head: number[], size: number) {
 }
 
 describe("checkUploads", () => {
-  it("接受 PDF、PNG、JPG/JPEG，扩展名大小写不敏感", async () => {
+  it("accepts PDF, PNG and JPG/JPEG with case-insensitive extensions", async () => {
     const files = [file("a.pdf", PDF), file("b.PNG", PNG), file("c.jpg", JPG), file("d.Jpeg", JPG)]
     const result = await checkUploads(files)
     expect(result.accepted.map((f) => f.name)).toEqual(["a.pdf", "b.PNG", "c.jpg", "d.Jpeg"])
@@ -30,12 +30,12 @@ describe("checkUploads", () => {
     expect(result.overLimit).toBe(false)
   })
 
-  it.each(["a.exe", "a.docx", "a.gif", "noext", "a.pdf.zip"])("不支持的格式被拒绝：%s", async (name) => {
+  it.each(["a.exe", "a.docx", "a.gif", "noext", "a.pdf.zip"])("rejects unsupported format: %s", async (name) => {
     const result = await checkUploads([file(name, PDF)])
     expect(result.rejected).toEqual([{ name, reason: "format" }])
   })
 
-  it("扩展名改成 .pdf 但文件头不是 PDF，判为内容与扩展名不符", async () => {
+  it("rejects files whose header does not match the extension", async () => {
     const result = await checkUploads([file("fake.pdf", PNG), file("fake.png", JPG)])
     expect(result.rejected).toEqual([
       { name: "fake.pdf", reason: "signature" },
@@ -43,12 +43,12 @@ describe("checkUploads", () => {
     ])
   })
 
-  it("空文件被拒绝", async () => {
+  it("rejects empty files", async () => {
     const result = await checkUploads([new File([], "empty.pdf")])
     expect(result.rejected).toEqual([{ name: "empty.pdf", reason: "empty" }])
   })
 
-  it("10 MB 是上限：正好 10 MB 可以，多 1 字节不行", async () => {
+  it("allows exactly 10 MB but not one byte more", async () => {
     const result = await checkUploads([
       sizedFile("ok.pdf", PDF, ATTACHMENT_MAX_BYTES),
       sizedFile("big.pdf", PDF, ATTACHMENT_MAX_BYTES + 1),
@@ -57,7 +57,7 @@ describe("checkUploads", () => {
     expect(result.rejected).toEqual([{ name: "big.pdf", reason: "size" }])
   })
 
-  it("与已有文件或本批文件同名（忽略大小写）判为重复", async () => {
+  it("rejects duplicate names (case-insensitive) in the batch or already uploaded", async () => {
     const result = await checkUploads([file("Passport.pdf", PDF), file("passport.PDF", PDF)], {
       existingNames: ["photo.jpg"],
     })
@@ -68,7 +68,7 @@ describe("checkUploads", () => {
     expect(again.rejected).toEqual([{ name: "PHOTO.jpg", reason: "duplicate" }])
   })
 
-  it("加上已有文件超过份数上限时标记 overLimit", async () => {
+  it("flags overLimit when the total exceeds the maximum count", async () => {
     const existing = ["1.pdf", "2.pdf"]
     expect((await checkUploads([file("3.pdf", PDF)], { existingNames: existing, maxCount: 3 })).overLimit).toBe(
       false
@@ -79,7 +79,7 @@ describe("checkUploads", () => {
     ).toBe(true)
   })
 
-  it("被拒绝的文件不计入份数", async () => {
+  it("does not count rejected files toward the limit", async () => {
     const result = await checkUploads([file("ok.pdf", PDF), file("bad.exe", PDF)], { maxCount: 1 })
     expect(result.overLimit).toBe(false)
   })
@@ -88,17 +88,17 @@ describe("checkUploads", () => {
 describe("describeUploadCheck", () => {
   const t = createT("zh-CN")
 
-  it("没有问题时返回 null", () => {
+  it("returns null when there is nothing to report", () => {
     expect(describeUploadCheck(t, { accepted: [], rejected: [], overLimit: false })).toBeNull()
   })
 
-  it("超过份数时优先提示份数", () => {
+  it("reports the count limit first", () => {
     expect(
       describeUploadCheck(t, { accepted: [], rejected: [{ name: "a.exe", reason: "format" }], overLimit: true }, 5)
     ).toBe("最多上传 5 份材料")
   })
 
-  it("逐个列出被拒绝的文件和原因", () => {
+  it("lists each rejected file with its reason", () => {
     expect(
       describeUploadCheck(t, {
         accepted: [],
@@ -111,7 +111,7 @@ describe("describeUploadCheck", () => {
     ).toBe("a.exe：格式不支持；b.pdf：文件内容与扩展名不符")
   })
 
-  it("切换语言后提示也随之翻译", () => {
+  it("translates the message into the current locale", () => {
     const message = describeUploadCheck(createT("en"), {
       accepted: [],
       rejected: [{ name: "a.exe", reason: "format" }],

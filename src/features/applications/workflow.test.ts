@@ -12,33 +12,33 @@ import {
 import { makeApplication, makeApproval } from "@/test/fixtures"
 
 describe("isMultiLevel", () => {
-  it("后端返回 approvals 时启用多级审批", () => {
+  it("enables multi-level approval when the backend returns approvals", () => {
     expect(isMultiLevel(makeApplication({ approvals: [] }))).toBe(true)
   })
 
-  it("旧版后端不返回 approvals 时按单级审批处理", () => {
+  it("falls back to single-level approval when approvals are missing (legacy backend)", () => {
     expect(isMultiLevel(makeApplication())).toBe(false)
   })
 })
 
 describe("currentLevel", () => {
-  it("非审核中的申请没有审批层级", () => {
+  it("has no approval level unless the application is under review", () => {
     expect(currentLevel(makeApplication({ status: "submitted", approvalLevel: "final_review" }))).toBeNull()
   })
 
-  it("审核中但后端未给层级时默认为初审", () => {
+  it("defaults to first review when under review without a level", () => {
     expect(currentLevel(makeApplication({ status: "under_review" }))).toBe("first_review")
   })
 
-  it("审核中时返回后端给出的层级", () => {
+  it("returns the level given by the backend while under review", () => {
     expect(currentLevel(makeApplication({ status: "under_review", approvalLevel: "final_review" }))).toBe(
       "final_review"
     )
   })
 })
 
-describe("workflowStep：多级审批", () => {
-  it.each(["submitted", "supplement_required"] as const)("%s 状态只能开始审核，需要初审权限", (status) => {
+describe("workflowStep: multi-level approval", () => {
+  it.each(["submitted", "supplement_required"] as const)("%s can only start review and needs the review permission", (status) => {
     expect(workflowStep(makeApplication({ status, approvals: [] }))).toEqual({
       level: null,
       actions: ["start_review"],
@@ -46,7 +46,7 @@ describe("workflowStep：多级审批", () => {
     })
   })
 
-  it("初审阶段可以初审通过、要求补件或驳回，但不能直接终审通过", () => {
+  it("first review can pass, request supplements or reject, but cannot give final approval", () => {
     const step = workflowStep(
       makeApplication({ status: "under_review", approvalLevel: "first_review", approvals: [] })
     )
@@ -56,7 +56,7 @@ describe("workflowStep：多级审批", () => {
     expect(step.actions).not.toContain("approve")
   })
 
-  it("终审阶段需要终审权限，可以通过或退回初审", () => {
+  it("final review needs the approve permission and can approve or return to first review", () => {
     const step = workflowStep(
       makeApplication({ status: "under_review", approvalLevel: "final_review", approvals: [] })
     )
@@ -65,13 +65,13 @@ describe("workflowStep：多级审批", () => {
     expect(step.actions).toEqual(["approve", "return_to_first_review", "request_supplement", "reject"])
   })
 
-  it.each(["draft", "approved", "rejected", "withdrawn"] as const)("%s 状态没有可执行的审批动作", (status) => {
+  it.each(["draft", "approved", "rejected", "withdrawn"] as const)("%s has no approval actions", (status) => {
     expect(workflowStep(makeApplication({ status, approvals: [] })).actions).toEqual([])
   })
 })
 
-describe("workflowStep：旧版单级审批", () => {
-  it("统一使用 applicant.update 权限，审核中可以直接通过", () => {
+describe("workflowStep: legacy single-level approval", () => {
+  it("uses applicant.update and can approve directly while under review", () => {
     const step = workflowStep(makeApplication({ status: "under_review" }))
     expect(step).toEqual({
       level: null,
@@ -80,30 +80,30 @@ describe("workflowStep：旧版单级审批", () => {
     })
   })
 
-  it("待受理时只能开始审核", () => {
+  it("can only start review when submitted", () => {
     expect(workflowStep(makeApplication({ status: "submitted" })).actions).toEqual(["start_review"])
   })
 
-  it("已办结时没有动作", () => {
+  it("has no actions once closed", () => {
     expect(workflowStep(makeApplication({ status: "approved" })).actions).toEqual([])
   })
 })
 
 describe("NOTE_REQUIRED_ACTIONS", () => {
-  it("补件、驳回、退回初审必须填写意见，通过类动作不强制", () => {
+  it("requires a note for supplement, reject and return, but not for approvals", () => {
     expect([...NOTE_REQUIRED_ACTIONS].sort()).toEqual(["reject", "request_supplement", "return_to_first_review"])
     expect(NOTE_REQUIRED_ACTIONS.has("approve")).toBe(false)
     expect(NOTE_REQUIRED_ACTIONS.has("pass_first_review")).toBe(false)
   })
 })
 
-describe("firstReviewer（双人复核）", () => {
-  it("没有初审通过记录时返回 null", () => {
+describe("firstReviewer (dual review)", () => {
+  it("returns null without a first-review pass", () => {
     expect(firstReviewer(makeApplication({ approvals: [] }))).toBeNull()
     expect(firstReviewer(makeApplication())).toBeNull()
   })
 
-  it("返回初审通过的审批人", () => {
+  it("returns the reviewer who passed first review", () => {
     const application = makeApplication({
       approvals: [
         makeApproval({ level: null, action: "start_review", actorId: "s0", actorName: "受理员" }),
@@ -113,7 +113,7 @@ describe("firstReviewer（双人复核）", () => {
     expect(firstReviewer(application)).toEqual({ id: "s1", name: "张三" })
   })
 
-  it("退回初审后重新初审，以最近一次初审人为准", () => {
+  it("uses the latest first reviewer after a return to first review", () => {
     const application = makeApplication({
       approvals: [
         makeApproval({ action: "pass_first_review", actorId: "s1", actorName: "张三" }),
@@ -124,7 +124,7 @@ describe("firstReviewer（双人复核）", () => {
     expect(firstReviewer(application)).toEqual({ id: "s2", name: "李四" })
   })
 
-  it("不会改动原 approvals 数组的顺序", () => {
+  it("does not reorder the original approvals array", () => {
     const approvals = [
       makeApproval({ actorId: "s1" }),
       makeApproval({ actorId: "s2" }),
@@ -145,21 +145,21 @@ describe("progressStage", () => {
     ["approved", undefined, "done"],
     ["rejected", undefined, "done"],
     ["withdrawn", undefined, "done"],
-  ] as const)("%s（层级 %s）→ %s", (status, approvalLevel, expected) => {
+  ] as const)("%s (level %s) → %s", (status, approvalLevel, expected) => {
     expect(progressStage(makeApplication({ status, approvalLevel }))).toBe(expected)
   })
 })
 
 describe("stoppedStage", () => {
-  it("撤回的申请停在受理", () => {
+  it("a withdrawn application stops at intake", () => {
     expect(stoppedStage(makeApplication({ status: "withdrawn" }))).toBe("intake")
   })
 
-  it.each(["approved", "under_review", "submitted"] as const)("%s 不是终止状态，返回 null", (status) => {
+  it.each(["approved", "under_review", "submitted"] as const)("%s is not a terminal status and returns null", (status) => {
     expect(stoppedStage(makeApplication({ status }))).toBeNull()
   })
 
-  it("驳回时按驳回记录的审批层级定位", () => {
+  it("a rejection stops at the level recorded on the reject approval", () => {
     const application = makeApplication({
       status: "rejected",
       approvals: [makeApproval({ level: "final_review", action: "reject" })],
@@ -167,7 +167,7 @@ describe("stoppedStage", () => {
     expect(stoppedStage(application)).toBe("final_review")
   })
 
-  it("没有驳回记录但进过审核，停在初审", () => {
+  it("stops at first review when rejected after review without a reject record", () => {
     const application = makeApplication({
       status: "rejected",
       timeline: [
@@ -179,7 +179,7 @@ describe("stoppedStage", () => {
     expect(stoppedStage(application)).toBe("first_review")
   })
 
-  it("没有驳回记录也没进过审核，停在受理", () => {
+  it("stops at intake when rejected without a record or any review", () => {
     const application = makeApplication({
       status: "rejected",
       timeline: [{ status: "submitted", note: "", at: "2026-12-01T08:00:00Z", actor: null }],

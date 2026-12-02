@@ -56,26 +56,26 @@ function errors(values: Partial<ApplicationFormValues>) {
   return map
 }
 
-describe("applicationSchema：通用字段", () => {
-  it("一份填写完整的签证申请可以通过", () => {
+describe("applicationSchema: common fields", () => {
+  it("accepts a complete visa application", () => {
     expect(errors({})).toEqual({})
   })
 
-  it("未选择申请类型时提示选择", () => {
+  it("asks for an application type when none is selected", () => {
     expect(errors({ type: "" as ApplicationFormValues["type"] }).type).toBe("请选择申请类型")
   })
 
-  it("申请事由 10–500 字", () => {
+  it("purpose must be 10–500 characters", () => {
     expect(errors({ purpose: "太短了" }).purpose).toBe("请用至少 10 个字说明申请事由")
     expect(errors({ purpose: "字".repeat(501) }).purpose).toBe("最多 500 个字符")
     expect(errors({ purpose: "字".repeat(500) }).purpose).toBeUndefined()
   })
 
-  it.each(["张", "Smith1", "-Smith", ""])("姓名必须是护照机读区的拉丁字母：%s", (surname) => {
+  it.each(["张", "Smith1", "-Smith", ""])("rejects names that are not MRZ Latin letters: %s", (surname) => {
     expect(errors({ surname }).surname).toBeDefined()
   })
 
-  it.each(["O'Brien", "Jean-Luc", "Van Der Berg"])("允许撇号、连字符和空格：%s", (surname) => {
+  it.each(["O'Brien", "Jean-Luc", "Van Der Berg"])("allows apostrophes, hyphens and spaces: %s", (surname) => {
     expect(errors({ surname }).surname).toBeUndefined()
   })
 
@@ -85,35 +85,35 @@ describe("applicationSchema：通用字段", () => {
     ["A".repeat(17), true],
     ["A".repeat(18), false],
     ["E1234-567", false],
-  ])("护照号 %s 是否合法：%s", (passportNumber, ok) => {
+  ])("passport number %s is valid: %s", (passportNumber, ok) => {
     expect(errors({ passportNumber }).passportNumber === undefined).toBe(ok)
   })
 
-  it("出生日期、签发日期不能晚于今天", () => {
+  it("birth date and issue date cannot be in the future", () => {
     expect(errors({ dateOfBirth: "2026-12-03" }).dateOfBirth).toBe("出生日期不能晚于今天")
     expect(errors({ passportIssueDate: "2026-12-03" }).passportIssueDate).toBe("签发日期不能晚于今天")
     expect(errors({ dateOfBirth: "2026-12-02" }).dateOfBirth).toBeUndefined()
   })
 
-  it("护照有效期必须晚于签发日期", () => {
+  it("passport expiry must be after the issue date", () => {
     expect(errors({ passportIssueDate: "2020-01-01", passportExpiryDate: "2020-01-01" }).passportExpiryDate).toBe(
       "有效期需晚于签发日期"
     )
   })
 
-  it("邮箱和电话格式", () => {
+  it("email and phone formats", () => {
     expect(errors({ email: "not-an-email" }).email).toBe("邮箱格式不正确")
     expect(errors({ phone: "123" }).phone).toBe("请输入有效的联系电话")
   })
 })
 
-describe("applicationSchema：随申请类型变化的规则", () => {
-  it("签证：计划入境日不能早于今天，今天可以", () => {
+describe("applicationSchema: rules that depend on the application type", () => {
+  it("visa: arrival date cannot be in the past, today is allowed", () => {
     expect(errors({ intendedArrivalDate: "2026-12-01" }).intendedArrivalDate).toBe("计划入境日期不能早于今天")
     expect(errors({ intendedArrivalDate: "2026-12-02" }).intendedArrivalDate).toBeUndefined()
   })
 
-  it("居留许可：入境日期不能晚于今天", () => {
+  it("residence permit: entry date cannot be in the future", () => {
     const base = { type: "residence_permit" as const, intendedStayDays: "365" }
     expect(errors({ ...base, intendedArrivalDate: "2026-12-03" }).intendedArrivalDate).toBe("入境日期不能晚于今天")
     expect(errors({ ...base, intendedArrivalDate: "2026-11-01" })).toEqual({})
@@ -130,36 +130,36 @@ describe("applicationSchema：随申请类型变化的规则", () => {
     ["residence_permit", "1826", false],
     ["travel_document", "90", true],
     ["travel_document", "91", false],
-  ] as const)("%s 停留 %s 天是否合法：%s", (type, days, ok) => {
+  ] as const)("%s staying %s days is valid: %s", (type, days, ok) => {
     const arrival = type === "residence_permit" ? "2026-11-01" : "2027-01-10"
     const result = errors({ type, intendedArrivalDate: arrival, intendedStayDays: days })
     expect(result.intendedStayDays === undefined).toBe(ok)
   })
 
-  it.each(["", "abc", "1.5", "-3", "12345"])("停留天数不是 1–4 位整数时提示输入天数：%s", (days) => {
+  it.each(["", "abc", "1.5", "-3", "12345"])("asks for a number when stay days is not a 1–4 digit integer: %s", (days) => {
     expect(errors({ intendedStayDays: days }).intendedStayDays).toBe("请输入天数")
   })
 
-  it("永久居留不校验停留天数", () => {
+  it("permanent residence does not check stay days", () => {
     expect(errors({ type: "permanent_residence", intendedArrivalDate: "2020-01-01", intendedStayDays: "" })).toEqual(
       {}
     )
   })
 
-  it("护照已过期时拒绝（旅行证件除外）", () => {
+  it("rejects an expired passport (except for travel documents)", () => {
     expect(errors({ passportExpiryDate: "2026-12-02" }).passportExpiryDate).toBe("护照已过期，请先换发后再提交申请")
     expect(
       errors({ type: "travel_document", intendedStayDays: "14", passportExpiryDate: "2024-01-01" }).passportExpiryDate
     ).toBeUndefined()
   })
 
-  it("签证护照有效期需晚于计划入境日", () => {
+  it("visa passport must be valid after the arrival date", () => {
     expect(
       errors({ intendedArrivalDate: "2027-06-01", passportExpiryDate: "2027-05-01" }).passportExpiryDate
     ).toBe("护照有效期需晚于计划入境日期")
   })
 
-  it("居留许可不比较护照有效期和入境日期", () => {
+  it("residence permit does not compare passport expiry with the entry date", () => {
     expect(
       errors({
         type: "residence_permit",
@@ -171,27 +171,27 @@ describe("applicationSchema：随申请类型变化的规则", () => {
   })
 })
 
-describe("表单与接口数据互转", () => {
-  it("toDraftPayload 把姓名转成大写并合并空格", () => {
+describe("form and API conversions", () => {
+  it("toDraftPayload uppercases names and collapses spaces", () => {
     const payload = toDraftPayload({ ...VALID, surname: "van  der berg", givenNames: "anna   maria" })
     expect(payload.surname).toBe("VAN DER BERG")
     expect(payload.givenNames).toBe("ANNA MARIA")
     expect(payload.intendedStayDays).toBe(14)
   })
 
-  it("永久居留的停留天数记为 0，非法输入也记为 0", () => {
+  it("stores 0 stay days for permanent residence and for invalid input", () => {
     expect(toDraftPayload({ ...VALID, type: "permanent_residence", intendedStayDays: "365" }).intendedStayDays).toBe(0)
     expect(toDraftPayload({ ...VALID, intendedStayDays: "abc" }).intendedStayDays).toBe(0)
   })
 
-  it("toApplicationFormValues 没有申请时返回空表单，且每次是新对象", () => {
+  it("toApplicationFormValues returns a fresh empty form without an application", () => {
     const a = toApplicationFormValues()
     const b = toApplicationFormValues()
     expect(a.type).toBe("")
     expect(a).not.toBe(b)
   })
 
-  it("toApplicationFormValues 把已有申请转回表单，停留天数 0 显示为空", () => {
+  it("toApplicationFormValues maps an application back, showing 0 stay days as empty", () => {
     const values = toApplicationFormValues(makeApplication({ intendedStayDays: 30 }))
     expect(values.intendedStayDays).toBe("30")
     expect(values.surname).toBe("SMITH")
@@ -200,7 +200,7 @@ describe("表单与接口数据互转", () => {
 })
 
 describe("STEP_FIELDS", () => {
-  it("六步向导覆盖申请单的每个字段，且没有字段出现在两步里", () => {
+  it("the six wizard steps cover every field exactly once", () => {
     const fields = STEP_FIELDS.flat()
     expect(STEP_FIELDS).toHaveLength(6)
     expect(new Set(fields).size).toBe(fields.length)
@@ -208,8 +208,8 @@ describe("STEP_FIELDS", () => {
   })
 })
 
-describe("门户账号", () => {
-  it("登录要求邮箱和密码", () => {
+describe("portal accounts", () => {
+  it("login requires an email and a password", () => {
     expect(portalLoginSchema.safeParse({ email: "a@b.co", password: "x" }).success).toBe(true)
     expect(portalLoginSchema.safeParse({ email: "a", password: "x" }).success).toBe(false)
     expect(portalLoginSchema.safeParse({ email: "a@b.co", password: "" }).success).toBe(false)
@@ -223,11 +223,11 @@ describe("门户账号", () => {
     confirmPassword: "Secret12345",
   }
 
-  it("注册信息齐全可以通过", () => {
+  it("accepts a complete registration", () => {
     expect(portalRegisterSchema.safeParse(account).success).toBe(true)
   })
 
-  it("两次密码不一致时报在确认密码上", () => {
+  it("reports a password mismatch on confirmPassword", () => {
     const result = portalRegisterSchema.safeParse({ ...account, confirmPassword: "Secret12346" })
     expect(result.success).toBe(false)
     expect(result.error?.issues[0]).toMatchObject({ path: ["confirmPassword"], message: "两次输入的密码不一致" })

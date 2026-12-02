@@ -28,7 +28,7 @@ afterEach(() => {
 })
 
 describe("downloadCsv", () => {
-  it("带 BOM、CRLF 换行，文件名和 MIME 正确，并释放对象 URL", async () => {
+  it("writes a BOM and CRLF, sets filename and MIME, and revokes the object URL", async () => {
     const result = await captureDownload(() =>
       downloadCsv(
         [
@@ -44,7 +44,7 @@ describe("downloadCsv", () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:test")
   })
 
-  it("含逗号、引号、换行的单元格加引号并转义，空值写成空串", async () => {
+  it("quotes and escapes commas, quotes and newlines, and writes empty values as blank", async () => {
     const result = await captureDownload(() =>
       downloadCsv([['a,b', 'say "hi"', "line1\nline2", null, undefined, 0]], "x.csv")
     )
