@@ -64,7 +64,10 @@ pnpm dev
 pnpm test             # 跑一遍全部单元测试
 pnpm test:watch       # 改代码时自动重跑
 pnpm test:coverage    # 生成覆盖率报告，打开 coverage/index.html 查看
+pnpm test:ui          # 在浏览器里打开测试面板（含覆盖率），改代码后自动重跑
 ```
+
+`pnpm test:ui` 启动后，终端会打印带 token 的地址（`http://localhost:51204/__vitest__/?token=…`），要用这个完整地址打开；不带 token 会显示需要认证。面板左侧是测试树，右上角的按钮可以切到覆盖率，逐行查看哪些代码被测到。
 
 覆盖的业务规则：多级审批状态机与双人复核（`workflow.ts`）、各申请类型的材料清单与表单校验（`requirements.ts`、`schemas.ts`）、上传前的格式 / 文件头 / 大小 / 份数校验（`upload.ts`）、登录后跳转的开放重定向防护（`safe-redirect.ts`）、证件有效期、CSV 导出与多语言翻译。
 

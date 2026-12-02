@@ -10,6 +10,8 @@ export default defineConfig({
     // 纯逻辑默认跑在 Node；需要 localStorage 等浏览器 API 的文件在文件头用 @vitest-environment jsdom 单独声明
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+    // pnpm test:ui 的面板固定在这个端口，演示时地址不变
+    api: { port: 51204 },
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "json-summary"],
