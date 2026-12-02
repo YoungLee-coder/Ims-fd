@@ -56,6 +56,23 @@ pnpm dev
 - 通知：页头铃铛显示未读数，点击跳转到相关申请或页面，可全部标为已读；工作人员 `/notifications`、申请人 `/portal/notifications` 查看全部通知并开关邮件提醒，详见 [docs/notifications.md](docs/notifications.md)
 - 审计日志（`/admin/audit`，需 `user.read` 或 `role.read`）：记录谁在何时对什么对象做了什么操作，可按关键词、操作人类型、动作、日期范围和对象筛选，查看单条详情并跳转到对应档案或申请，按筛选条件导出 CSV；档案详情与申请详情里可直接查看该对象的操作记录，详见 [docs/audit-log.md](docs/audit-log.md)
 
+## 测试
+
+单元测试用 [Vitest](https://vitest.dev)，测试文件与被测代码放在一起（`*.test.ts`），共用的测试数据在 `src/test/`。
+
+```bash
+pnpm test             # 跑一遍全部单元测试
+pnpm test:watch       # 改代码时自动重跑
+pnpm test:coverage    # 生成覆盖率报告，打开 coverage/index.html 查看
+pnpm test:ui          # 在浏览器里打开测试面板（含覆盖率），改代码后自动重跑
+```
+
+`pnpm test:ui` 启动后，终端会打印带 token 的地址（`http://localhost:51204/__vitest__/?token=…`），要用这个完整地址打开；不带 token 会显示需要认证。面板左侧是测试树，右上角的按钮可以切到覆盖率，逐行查看哪些代码被测到。
+
+覆盖的业务规则：多级审批状态机与双人复核（`workflow.ts`）、各申请类型的材料清单与表单校验（`requirements.ts`、`schemas.ts`）、上传前的格式 / 文件头 / 大小 / 份数校验（`upload.ts`）、登录后跳转的开放重定向防护（`safe-redirect.ts`）、证件有效期、CSV 导出与多语言翻译。
+
+每次推送到 `main` 或提交 PR 时，GitHub Actions（`.github/workflows/ci.yml`）会依次运行 lint、类型检查、i18n 检查、单元测试（含覆盖率）和生产构建；覆盖率摘要显示在运行页面上，完整报告可从 Artifacts 下载。
+
 ## 对接后端
 
 所有接口集中在 `src/lib/api/endpoints.ts`，请求与响应类型在 `src/types/index.ts`。
