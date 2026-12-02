@@ -12,7 +12,9 @@ function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name)
     if (statSync(path).isDirectory()) return walk(path)
-    return /\.tsx?$/.test(name) && !path.includes("/lib/i18n/") ? [path] : []
+    // 单元测试的用例名和断言文本不是界面文案，不要求翻译
+    const isTest = /\.test\.tsx?$/.test(name) || path.includes("/src/test/")
+    return /\.tsx?$/.test(name) && !isTest && !path.includes("/lib/i18n/") ? [path] : []
   })
 }
 
