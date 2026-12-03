@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CircleAlertIcon } from "lucide-react"
+import { CircleAlertIcon, WandSparklesIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { applyFieldErrors, SelectField, TextareaField, TextField } from "@/components/form/fields"
@@ -17,6 +17,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ApiError, errorMessage } from "@/lib/api/client"
 import { APPLICANT_STATUS_LABELS, COUNTRIES, MARITAL_LABELS, SEX_LABELS } from "@/lib/constants"
 import { useSaveApplicant } from "@/features/applicants/api"
+import { randomSampleApplicant } from "@/lib/sample-applicants"
 import { applicantSchema, toFormValues, toPayload, type ApplicantFormValues } from "@/features/applicants/schema"
 import type { Applicant, Sex } from "@/types"
 import { useT } from "@/lib/i18n/client"
@@ -65,6 +66,12 @@ export function ApplicantForm({ applicant }: { applicant?: Applicant }) {
         },
       }
     )
+  }
+
+  /** 演示用：用一位虚构申请人填满表单，并清除已有的校验错误。 */
+  function fillSample() {
+    form.reset({ ...randomSampleApplicant(), remarks: t("演示数据，可随时删除。"), status: "active" })
+    toast.info(t("已填入示例数据，可直接提交或继续修改。"))
   }
 
   const cancelHref = applicant ? `/applicants/${applicant.id}` : "/applicants"
@@ -167,6 +174,12 @@ export function ApplicantForm({ applicant }: { applicant?: Applicant }) {
       </Section>
 
       <div className="sticky bottom-0 -mx-4 mt-2 flex items-center justify-end gap-2 border-t bg-background px-4 py-4 md:-mx-8 md:px-8">
+        {!isEdit && (
+          <Button type="button" variant="ghost" className="mr-auto" onClick={fillSample} disabled={save.isPending}>
+            <WandSparklesIcon data-icon="inline-start" />
+            {t("一键填充示例")}
+          </Button>
+        )}
         <Button variant="outline" asChild>
           <Link href={cancelHref}>{t("取消")}</Link>
         </Button>

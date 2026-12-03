@@ -12,7 +12,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation"
 import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { format } from "date-fns"
+import { addDays, format } from "date-fns"
 import {
   CalendarClockIcon,
   CheckIcon,
@@ -29,6 +29,7 @@ import {
   PlaneIcon,
   SaveIcon,
   UploadIcon,
+  WandSparklesIcon,
   type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -59,6 +60,7 @@ import {
 } from "@/lib/constants"
 import { formatDate, formatFileSize } from "@/lib/format"
 import { checkUploads, describeUploadCheck } from "@/lib/upload"
+import { randomSampleApplicantWithPassport } from "@/lib/sample-applicants"
 import { cn } from "@/lib/utils"
 import { useApplication, useRemoveAttachment, useSaveDraft, useSubmitApplication, useUploadAttachments } from "@/features/portal/api"
 import { AttachmentList } from "@/features/portal/attachment-list"
@@ -100,6 +102,20 @@ const LAST_STEP = STEPS.length - 1
 
 /** 只响应步骤切换；路由跳转等不带类型的过渡交给页面级动画 */
 const STEP_MOTION = { "step-forward": "step-forward", "step-back": "step-back", default: "none" }
+
+/** 一键填充示例：各类型的申请事由与计划停留天数，均满足对应类型的校验规则 */
+const SAMPLE_MATTERS: Record<ApplicationType, { purpose: string; stayDays: string }> = {
+  visa: { purpose: "赴当地参加为期一个月的商务洽谈与行业展会。", stayDays: "30" },
+  residence_permit: { purpose: "已与当地企业签订两年劳动合同，申请工作类居留许可。", stayDays: "730" },
+  residence_extension: { purpose: "所在项目延期半年，雇主已出具证明，申请延长居留期限。", stayDays: "180" },
+  permanent_residence: { purpose: "在本国连续合法居留满五年，有稳定的工作和住所，申请永久居留。", stayDays: "" },
+  travel_document: { purpose: "护照在境内遗失，需申请旅行证件返回国籍国。", stayDays: "14" },
+}
+
+/** 示例材料由 scripts/generate-demo-documents.mjs 生成，放在 public/demo-documents/ */
+function sampleDocumentName(key: RequirementKey) {
+  return key === "photo" ? "sample-photo.png" : `sample-${key.replaceAll("_", "-")}.pdf`
+}
 
 const TYPE_ICONS: Record<ApplicationType, LucideIcon> = {
   visa: PlaneIcon,
@@ -227,6 +243,53 @@ export function ApplicationWizard() {
     goTo(Math.min(step + 1, LAST_STEP))
   }
 
+  /** 演示用：按当前所选类型（未选时默认签证）填满申请事项、个人与护照信息；材料仍需手动上传 */
+  function fillSample() {
+    const sampleType = type || "visa"
+    const sampleFlow = APPLICATION_FLOWS[sampleType]
+    const matter = SAMPLE_MATTERS[sampleType]
+    const date = addDays(new Date(), sampleFlow.date.when === "future" ? 30 : -120)
+    form.reset({
+      ...randomSampleApplicantWithPassport(),
+      type: sampleType,
+      purpose: t(matter.purpose),
+      intendedArrivalDate: format(date, "yyyy-MM-dd"),
+      intendedStayDays: matter.stayDays,
+    })
+    setStepError(null)
+    toast.info(t("已填入示例数据。到“申请材料”一步再点一次，可自动上传示例材料。"))
+  }
+
+  /** 演示用：为每项尚未上传的必交材料上传一份示例文件 */
+  async function fillSampleDocuments() {
+    if (!draftId || missing.length === 0) return
+    setFileError(null)
+    setStepError(null)
+    try {
+      const files = await Promise.all(
+        missing.map(async (doc) => {
+          const name = sampleDocumentName(doc.key)
+          const res = await fetch(`/demo-documents/${name}`)
+          if (!res.ok) throw new Error(t("示例材料加载失败，请稍后重试。"))
+          return new File([await res.blob()], name, { type: res.headers.get("content-type") ?? "" })
+        })
+      )
+      // 与手动上传走同一套格式、重名与份数校验
+      const check = await checkUploads(files, { existingNames: attachments.map((a) => a.fileName) })
+      const message = describeUploadCheck(t, check)
+      if (message) throw new Error(message)
+      for (const [index, doc] of missing.entries()) {
+        setUploadingKey(doc.key)
+        await upload.mutateAsync({ id: draftId, files: [files[index]], requirement: doc })
+      }
+      toast.success(t("已上传 {count} 份示例材料。", { count: files.length }))
+    } catch (error) {
+      setStepError(errorMessage(error))
+    } finally {
+      setUploadingKey(null)
+    }
+  }
+
   async function saveNow() {
     try {
       await persistDraft()
@@ -295,6 +358,20 @@ export function ApplicationWizard() {
         title={resuming ? t("继续填写申请") : t("新建申请")}
         description={t("按步骤填写，填完申请事项后每一步都会自动保存为草稿，可在“我的申请”中继续填写。")}
         className="mb-5"
+        actions={
+          step < LAST_STEP && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={step === MATERIALS_STEP ? fillSampleDocuments : fillSample}
+              disabled={busy || uploadingKey !== null || (step === MATERIALS_STEP && missing.length === 0)}
+            >
+              <WandSparklesIcon data-icon="inline-start" />
+              {t("一键填充示例")}
+            </Button>
+          )
+        }
       />
 
       <StepProgress step={step} onSelect={(index) => index < step && goTo(index)} />

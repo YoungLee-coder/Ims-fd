@@ -1,0 +1,77 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 2066 >>
+stream
+q 0.93 0.93 0.93 rg BT /F1 110 Tf 0.766 0.643 -0.643 0.766 120 160 Tm (SAMPLE) Tj ET Q
+0.12 0.23 0.40 rg 0 772 595 70 re f
+BT /F1 20 Tf 1 1 1 rg 48 800 Td (Passport - Personal Data Page) Tj ET
+BT /F2 9 Tf 1 1 1 rg 48 783 Td (Utopia \(UTO\) - fictional country code used in ICAO specimens) Tj ET
+0.80 0.20 0.20 rg 48 728 499 26 re f
+BT /F1 11 Tf 1 1 1 rg 60 737 Td (SAMPLE DOCUMENT - FICTIONAL DATA - FOR DEMONSTRATION ONLY) Tj ET
+BT /F2 10 Tf 0.45 0.45 0.45 rg 48 690 Td (Type / Code) Tj ET
+BT /F1 12 Tf 0.1 0.1 0.1 rg 190 690 Td (P / UTO) Tj ET
+0.85 0.85 0.85 RG 0.5 w 48 681 m 547 681 l S
+BT /F2 10 Tf 0.45 0.45 0.45 rg 48 656 Td (Passport No.) Tj ET
+BT /F1 12 Tf 0.1 0.1 0.1 rg 190 656 Td (S00000000) Tj ET
+0.85 0.85 0.85 RG 0.5 w 48 647 m 547 647 l S
+BT /F2 10 Tf 0.45 0.45 0.45 rg 48 622 Td (Surname) Tj ET
+BT /F1 12 Tf 0.1 0.1 0.1 rg 190 622 Td (SPECIMEN) Tj ET
+0.85 0.85 0.85 RG 0.5 w 48 613 m 547 613 l S
+BT /F2 10 Tf 0.45 0.45 0.45 rg 48 588 Td (Given names) Tj ET
+BT /F1 12 Tf 0.1 0.1 0.1 rg 190 588 Td (SAMPLE) Tj ET
+0.85 0.85 0.85 RG 0.5 w 48 579 m 547 579 l S
+BT /F2 10 Tf 0.45 0.45 0.45 rg 48 554 Td (Nationality) Tj ET
+BT /F1 12 Tf 0.1 0.1 0.1 rg 190 554 Td (UTOPIAN) Tj ET
+0.85 0.85 0.85 RG 0.5 w 48 545 m 547 545 l S
+BT /F2 10 Tf 0.45 0.45 0.45 rg 48 520 Td (Date of birth) Tj ET
+BT /F1 12 Tf 0.1 0.1 0.1 rg 190 520 Td (01 JAN 1990) Tj ET
+0.85 0.85 0.85 RG 0.5 w 48 511 m 547 511 l S
+BT /F2 10 Tf 0.45 0.45 0.45 rg 48 486 Td (Date of issue) Tj ET
+BT /F1 12 Tf 0.1 0.1 0.1 rg 190 486 Td (01 JAN 2024) Tj ET
+0.85 0.85 0.85 RG 0.5 w 48 477 m 547 477 l S
+BT /F2 10 Tf 0.45 0.45 0.45 rg 48 452 Td (Date of expiry) Tj ET
+BT /F1 12 Tf 0.1 0.1 0.1 rg 190 452 Td (01 JAN 2034) Tj ET
+0.85 0.85 0.85 RG 0.5 w 48 443 m 547 443 l S
+0.95 0.95 0.92 rg 40 348 515 66 re f
+BT /F3 12.5 Tf 0 0 0 rg 52 388 Td (P<UTOSPECIMEN<<SAMPLE<<<<<<<<<<<<<<<<<<<<<<<) Tj ET
+BT /F3 12.5 Tf 0 0 0 rg 52 366 Td (S000000000UTO9001014F3401017<<<<<<<<<<<<<<02) Tj ET
+BT /F2 8 Tf 0.5 0.5 0.5 rg 48 40 Td (Generated for the IMS demo. Not a real document; contains no personal data.) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>
+endobj
+8 0 obj
+<< /Title (Passport - Personal Data Page - SAMPLE) /Producer (IMS demo generator) >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000261 00000 n 
+0000002379 00000 n 
+0000002454 00000 n 
+0000002524 00000 n 
+0000002597 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R /Info 8 0 R >>
+startxref
+2697
+%%EOF
